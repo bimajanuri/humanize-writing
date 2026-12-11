@@ -38,7 +38,15 @@ Pick the mode from the user's request before touching the text. If the request i
 | **GRAM** Grammar/EYD | "cek EYD", "check grammar", "periksa ejaan", "fix punctuation/spelling" | `protocols/grammar-id.md` or `protocols/grammar-en.md` |
 | **EVAL** Quality Evaluation | "evaluate this rewrite", "score quality", "compare versions", "uji kualitas" | `protocols/evaluation.md` + `references/evaluation-rubric.md` |
 | **CITE** Citation Style | "format citations", "use APA 7", "convert to IEEE", "normalize references" | `protocols/citations.md` + `references/citation-styles.md` |
-| **FULL** Full Rewrite | default / "make this not look like AI at all" | All of the above, in pipeline order (see `core/workflow.md`) + one style preset from `references/style-presets.md` |
+| **VOICE** Voice Cloning | "tiru gaya saya", "tulis dengan gaya saya", "ganti gaya", "update gaya", "lupakan gaya saya" | `protocols/voice.md` + `templates/voice-card.md`. Setup: `scripts/ensure-anymd.sh` (CLI). Layer, not standalone: combines with any other mode once a profile exists |
+| **FULL** Full Rewrite | default / "make this not look like AI at all" | All of the above, in pipeline order (see `core/workflow.md`) + one style preset from `references/style-presets.md`, or the active voice profile when one exists |
+
+**VOICE is a layer.** When a voice profile is active, it replaces the style preset and combines with every other mode. Paraphrase, humanizer, anti-slop, grammar, and guardrails still apply. Full rules: `protocols/voice.md`.
+
+**Voice setup (one-time, persistent):**
+- CLI agent: run `scripts/ensure-anymd.sh` once (installs AnyMD if missing), then convert the user's sample with `anymd "<file>" -o "~/.config/humanize-writing/voice/samples/<name>.md"`. Build the card from `templates/voice-card.md` and save it to `~/.config/humanize-writing/voice/profile.md`.
+- Desktop / web agent (no shell): read the uploaded sample directly, build the card, and save it to the memory MCP entity `humanize-writing-voice`.
+- Load the profile at the start of each writing task. Do not ask for the sample again until the user changes or resets it.
 
 **Language routing**: auto-detect the input language (ID vs EN). Mixed-language inputs are handled per-segment. For every language-specific file use the matching variant: `<lang>` = `id` or `en`. If detection is uncertain, ask one short question rather than guessing.
 
@@ -61,7 +69,7 @@ FULL mode locks **one** style preset before rewriting. Definitions, per-style ex
 1. `SKILL.md` (this file) — pick the mode.
 2. `core/workflow.md` — the pipeline stages and quality gates.
 3. `core/language-router.md` — ID vs EN handling rules.
-4. The protocol(s) for your mode (table above).
+4. The protocol(s) for your mode (table above). If a voice profile exists, also load `protocols/voice.md` and the profile.
 5. `protocols/guardrails.md` — validate every output before delivery.
 6. `checklists/final-audit.md` — run before delivering ANY rewrite.
 7. `references/citation-styles.md` — style rules when citation or reference formatting is requested.
