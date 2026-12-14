@@ -44,8 +44,8 @@ Pick the mode from the user's request before touching the text. If the request i
 **VOICE is a layer.** When a voice profile is active, it replaces the style preset and combines with every other mode. Paraphrase, humanizer, anti-slop, grammar, and guardrails still apply. Full rules: `protocols/voice.md`.
 
 **Voice setup (one-time, persistent):**
-- CLI agent: run `scripts/ensure-anymd.sh` once (installs AnyMD if missing), then convert the user's sample with `anymd "<file>" -o "~/.config/humanize-writing/voice/samples/<name>.md"`. Build the card from `templates/voice-card.md` and save it to `~/.config/humanize-writing/voice/profile.md`.
-- Desktop / web agent (no shell): read the uploaded sample directly, build the card, and save it to the memory MCP entity `humanize-writing-voice`.
+- CLI agent: if `scripts/ensure-anymd.sh` exists, run it once (installs AnyMD if missing). Then convert the user's sample with `anymd "<file>" -o "~/.config/humanize-writing/voice/samples/<name>.md"`. Build the card from `templates/voice-card.md` and save it to `~/.config/humanize-writing/voice/profile.md`. If the script is not present (web-safe ZIP build), install AnyMD manually or fall back to reading the file directly.
+- Desktop / web agent (no shell, no `scripts/` folder): read the uploaded sample directly, build the card, and save it to the memory MCP entity `humanize-writing-voice`. AnyMD is not needed on these hosts.
 - Load the profile at the start of each writing task. Do not ask for the sample again until the user changes or resets it.
 
 **Language routing**: auto-detect the input language (ID vs EN). Mixed-language inputs are handled per-segment. For every language-specific file use the matching variant: `<lang>` = `id` or `en`. If detection is uncertain, ask one short question rather than guessing.

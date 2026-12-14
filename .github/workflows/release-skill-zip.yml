@@ -26,23 +26,53 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build clean root-level skill ZIP archives
+      - name: Build web-safe ZIP (Markdown only, SKILL.md at root)
         run: |
-          zip -r -X humanize-writing-gemini.zip \
+          zip -r -X humanize-writing-web.zip \
+            SKILL.md README.md core protocols references checklists templates \
+            -x "*.DS_Store" -x "__MACOSX/*" -x "*.git*" -x "*.pyc"
+          cp humanize-writing-web.zip humanize-writing-gemini.zip
+          cp humanize-writing-web.zip humanize-writing.zip
+
+      - name: Build CLI ZIP (includes scripts/)
+        run: |
+          zip -r -X humanize-writing-cli.zip \
             SKILL.md README.md core protocols references checklists templates scripts \
             -x "*.DS_Store" -x "__MACOSX/*" -x "*.git*" -x "*.pyc"
-          cp humanize-writing-gemini.zip humanize-writing.zip
+
+      - name: Validate upload packages
+        run: |
+          set -eu
+          for z in humanize-writing-web.zip humanize-writing-cli.zip; do
+            echo "::group::Checking $z"
+            unzip -l "$z" | grep -q ' SKILL.md$' || { echo "SKILL.md missing at archive root in $z"; exit 1; }
+            case "$z" in
+              *-web.zip) allowed='(^|/)($|.*\.(md|txt)$)' ;;
+              *)         allowed='(^|/)($|.*\.(md|txt|sh)$)' ;;
+            esac
+            bad=$(unzip -Z1 "$z" | grep -vE "$allowed" || true)
+            if [ -n "$bad" ]; then echo "Disallowed entries found in $z:"; echo "$bad"; exit 1; fi
+            size=$(wc -c < "$z")
+            [ "$size" -lt 104857600 ] || { echo "$z exceeds 100 MB"; exit 1; }
+            echo "OK: $z ($size bytes)"
+            echo "::endgroup::"
+          done
+          if unzip -Z1 humanize-writing-web.zip | grep -q '^scripts/'; then
+            echo "Web-safe ZIP must not contain scripts/"; exit 1
+          fi
+          unzip -Z1 humanize-writing-cli.zip | grep -q '^scripts/ensure-anymd.sh$' || { echo "CLI ZIP missing scripts/ensure-anymd.sh"; exit 1; }
 
       - name: Create or update GitHub Release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v1.5.0"
+          ASSETS="humanize-writing-gemini.zip humanize-writing.zip humanize-writing-cli.zip"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" humanize-writing-gemini.zip humanize-writing.zip --clobber
+            gh release upload "$TAG" $ASSETS --clobber
           else
-            gh release create "$TAG" humanize-writing-gemini.zip humanize-writing.zip \
+            gh release create "$TAG" $ASSETS \
               --title "Humanize Writing Skill (Ready-to-Upload ZIP)" \
-              --notes "### Ready-to-Upload Skill Packages (Gemini Apps & ChatGPT)\n\nDownload **`humanize-writing-gemini.zip`** or **`humanize-writing.zip`** below to upload directly to **Gemini Apps** (\`gemini.google.com\` → Customize → Skills → Create → Upload) or **ChatGPT Skills**.\n\n> **Important:** Do **not** download \`Source code (zip)\` or use GitHub's **Code → Download ZIP** button for skill uploads, because GitHub wraps repository files inside a \`humanize-writing-main/\` subfolder instead of placing \`SKILL.md\` at the archive root." \
+              --notes "### Ready-to-Upload Skill Packages (Gemini Apps & ChatGPT)\n\nDownload **\`humanize-writing-gemini.zip\`** or **\`humanize-writing.zip\`** below to upload directly to **Gemini Apps** (\`gemini.google.com\` → Customize → Skills → Create → Upload) or **ChatGPT Skills**.\n\n> **Important:** Do **not** download \`Source code (zip)\` or use GitHub's **Code → Download ZIP** button for skill uploads, because GitHub wraps repository files inside a \`humanize-writing-main/\` subfolder instead of placing \`SKILL.md\` at the archive root." \
               --latest
           fi

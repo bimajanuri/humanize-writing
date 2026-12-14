@@ -291,14 +291,22 @@ Antigravity supports both automatic invocation and explicit `/<skill-name>` invo
 Gemini Apps (`gemini.google.com`, the Gemini Mac app, and the mobile app) support installing custom skills by uploading a folder or `.zip` archive (requires an 18+ account with **Keep Activity** turned on).
 
 > **Direct Download (Ready-to-Upload `.zip`):**
-> - [**Download `humanize-writing-gemini.zip` (Latest Release)**](https://github.com/bimajanuri/humanize-writing/releases/latest/download/humanize-writing-gemini.zip)
+> - [**Download `humanize-writing-gemini.zip` (Latest Release)**](https://github.com/bimajanuri/humanize-writing/releases/latest/download/humanize-writing-gemini.zip) — Markdown-only, web-safe
+> - [**Download `humanize-writing.zip` (Latest Release)**](https://github.com/bimajanuri/humanize-writing/releases/latest/download/humanize-writing.zip) — same web-safe package for ChatGPT
+> - [**Download `humanize-writing-cli.zip` (Latest Release)**](https://github.com/bimajanuri/humanize-writing/releases/latest/download/humanize-writing-cli.zip) — full package with `scripts/` for CLI/desktop agents
 > - ⚠️ **Do NOT use GitHub's green `Code → Download ZIP` button** (or `Source code (zip)` under Releases). GitHub wraps repository downloads inside a `humanize-writing-main/` subfolder, which causes Gemini Apps and ChatGPT upload validation to fail because `SKILL.md` is not at the archive root. Always use the pre-built release `.zip` above or the packaging command below.
+
+**Web-safe vs. full package.** Web hosts reject non-text entries such as shell scripts. The web-safe ZIP
+(`humanize-writing-gemini.zip`, `humanize-writing.zip`) contains **only `.md` files** plus the
+`SKILL.md` at the archive root, and does **not** need AnyMD because you upload the sample directly.
+The CLI ZIP (`humanize-writing-cli.zip`) also ships `scripts/ensure-anymd.sh` for sample conversion.
 
 Per Google's upload requirements ([Create & manage skills for Gemini Apps](https://support.google.com/gemini/answer/17094296)):
 - `SKILL.md` must be located in the **root (main) folder** of the uploaded folder or `.zip` archive.
 - The skill `name` inside `SKILL.md` must be lowercase with hyphens (`humanize-writing`).
 - Only supported plain-text files (`.md`, `.txt`, etc.) are included; total size must not exceed 100 MB.
 - Hidden binary/OS metadata files (such as `.DS_Store`, `.git/`, `.pyc`, or `__MACOSX`) must be excluded so the upload validation does not fail.
+- The description must stay within the skill metadata limit; this package's `description` is 546 characters.
 
 **Step 1: Download or build a clean `.zip` archive (with `SKILL.md` at the root)**
 
@@ -307,8 +315,12 @@ Download [`humanize-writing-gemini.zip`](https://github.com/bimajanuri/humanize-
 ```sh
 cd /path/to/humanize-writing
 zip -r -X humanize-writing-gemini.zip \
-  SKILL.md README.md core protocols references checklists templates scripts \
+  SKILL.md README.md core protocols references checklists templates \
   -x "*.DS_Store" -x "__MACOSX/*" -x "*.git*" -x "*.pyc"
+
+# Verify: SKILL.md at root, Markdown only
+unzip -Z1 humanize-writing-gemini.zip | grep -q '^SKILL.md$' && echo "SKILL.md at root: OK"
+unzip -Z1 humanize-writing-gemini.zip | grep -vE '(^|/)($|.*\.(md|txt)$)' || echo "Markdown only: OK"
 ```
 
 *(Alternatively, you can upload the `humanize-writing` folder directly from your computer as long as it contains no hidden `.DS_Store` or `.git` files.)*
@@ -328,12 +340,9 @@ ChatGPT Skills can be installed by uploading a `.zip` package on accounts and wo
 
 **Step 1: Download or create a clean `.zip` package**
 
-Download [`humanize-writing.zip`](https://github.com/bimajanuri/humanize-writing/releases/latest/download/humanize-writing.zip) directly from [GitHub Releases](https://github.com/bimajanuri/humanize-writing/releases/latest), or package the directory locally without hidden OS/Git files:
+Download [`humanize-writing.zip`](https://github.com/bimajanuri/humanize-writing/releases/latest/download/humanize-writing.zip) directly from [GitHub Releases](https://github.com/bimajanuri/humanize-writing/releases/latest). This is the **web-safe** package: Markdown only, `SKILL.md` at the root, no `scripts/`.
 
-```sh
-zip -r -X humanize-writing.zip humanize-writing \
-  -x "*/.git/*" -x "*/.DS_Store" -x "__MACOSX/*" -x "*/profile.md"
-```
+To build it locally, run the same command as in the Gemini section from inside the checkout (it excludes `scripts/` and hidden files), then rename the output to `humanize-writing.zip`.
 
 **Step 2: Upload to ChatGPT**
 
@@ -350,6 +359,29 @@ Preserve every claim, number, name, quotation, and modality. Flag suspicious sou
 If the Skills UI is not available on your plan, upload/attach the `.zip` archive (or the relevant Markdown files) directly in the chat message composer and instruct ChatGPT to read and follow `SKILL.md`.
 
 > **Note:** ChatGPT may scan an uploaded skill and mark it as **Needs Review** or **Blocked**. This is a workspace/product safety check rather than an issue with the Agent Skills format; review workspace permissions before retrying.
+
+### Other web and upload-based hosts
+
+The same **web-safe ZIP** works on any chat surface that accepts a folder or ZIP skill upload
+(Claude.ai skills where enabled, Copilot web/chat skill uploads, Gemini Enterprise, and similar
+workspaces). Before uploading:
+
+1. Use `humanize-writing.zip` or `humanize-writing-gemini.zip` — not the repository "Code → Download ZIP" and not the CLI ZIP.
+2. Confirm the archive root contains `SKILL.md` (not a wrapping folder). `unzip -Z1 humanize-writing.zip | head` should print `SKILL.md` first.
+3. Confirm the archive is Markdown-only: `unzip -Z1 humanize-writing.zip | grep -vE '(^|/)($|.*\.(md|txt)$)'` prints nothing.
+4. Keep the archive under 100 MB (this package is a few hundred KB).
+
+On these hosts the agent has no shell, so:
+
+- **AnyMD is not used.** The user uploads the writing sample in chat and the host reads it.
+- **The voice profile** is saved in the host's memory or the conversation itself. If the host has no
+  persistent memory, keep the generated voice card in the chat and paste it into new sessions until
+  the host offers durable storage.
+- **Reload the surface** (start a new chat or re-enable the skill) after installation if it does not
+  appear immediately.
+
+If a host only accepts a single prompt and cannot read a folder of Markdown files, attach the
+web-safe ZIP or paste `SKILL.md` plus the relevant protocol and reference files for that session.
 
 ### Codex CLI, Cursor, Windsurf, and other compatible tools
 
