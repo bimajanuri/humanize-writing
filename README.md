@@ -7,6 +7,9 @@ silently carrying them forward.
 
 > The working instructions are written in English so any Gen AI can use them. Both input languages
 > are fully supported, and the output remains in the input language unless translation is requested.
+>
+> **New in v1.5.0 — VOICE mode:** give one writing sample and the skill keeps a reusable voice
+> profile until you change or reset it. See [Writing-style cloning (VOICE)](#writing-style-cloning-voice).
 
 ## What it does
 
@@ -20,11 +23,16 @@ silently carrying them forward.
 | **Citation styles** | APA 7, MLA 9, Turabian, Vancouver, Harvard, Chicago, and IEEE; formatting only from supplied or verified sources |
 | **Quality Evaluation** | Rubric-based scoring, claim-diff checks, pairwise comparison, and reusable regression cases |
 | **Guardrails** | Explicit validators for claim preservation, modality, entities, quotations, formatting, and no-fabrication |
+| **Writing-style cloning (VOICE)** | One-time writing sample → persistent voice profile (rhythm, diction, transitions, punctuation habits). Replaces the style preset and layers on top of every other mode |
 | **Full Rewrite** | All of the above as a 7-stage pipeline with mandatory guardrail and final-audit checks |
 
 ## Modes
 
-Pick via triggers: paraphrase / parafrase · humanize / humanisasi / hilangkan jejak AI · AI slop · fact check / anti halusinasi / cek fakta · cek EYD / grammar check · citation formatting / APA / MLA / Turabian / Vancouver / Harvard / Chicago / IEEE · evaluate / score / uji kualitas · default = FULL.
+Pick via triggers: paraphrase / parafrase · humanize / humanisasi / hilangkan jejak AI · AI slop · fact check / anti halusinasi / cek fakta · cek EYD / grammar check · citation formatting / APA / MLA / Turabian / Vancouver / Harvard / Chicago / IEEE · evaluate / score / uji kualitas · **tiru gaya saya / tulis dengan gaya saya / ganti gaya / update gaya / lupakan gaya saya (VOICE)** · default = FULL.
+
+VOICE is a **layer**, not a replacement: once a profile exists, it combines with PARA, HUM, SLOP,
+GRAM, FACT, EVAL, CITE, and FULL. Meaning lock, anti-hallucination, guardrails, and grammar gates
+still decide *what* is said.
 
 ## Style presets (FULL mode)
 
@@ -32,7 +40,7 @@ One register is locked before rewriting:
 
 **Formal · Academic · Professional · Casual · Diplomatic · Educational · Simple · Confident · Marketing**
 
-Presets shape *how* things are said — meaning lock and anti-hallucination still constrain *what* is said. Confident / Marketing never license invented claims or fake proof. Indonesian aliases remain accepted.
+Presets shape *how* things are said — meaning lock and anti-hallucination still constrain *what* is said. Confident / Marketing never license invented claims or fake proof. Indonesian aliases remain accepted. **An active VOICE profile replaces the preset**; the two are never applied together.
 
 ## Layout
 
@@ -53,7 +61,10 @@ humanize-writing/
 │   ├── patterns.md              ← composable rewrite patterns inspired by Fabric
 │   ├── grammar-id.md            ← EYD 2022/PUEBI + KBBI, §3.1 foreign terms stay untranslated
 │   ├── grammar-en.md            ← US/UK register, translationese (ID→EN)
-│   └── citations.md             ← seven citation-style normalization workflow
+│   ├── citations.md             ← seven citation-style normalization workflow
+│   └── voice.md                 ← VOICE intake, extraction, application, reset
+├── scripts/
+│   └── ensure-anymd.sh          ← installs AnyMD on first VOICE use (CLI agents)
 ├── references/
 │   ├── ai-lexicon-en.md         ← EN AI word/structure lexicon + density scoring
 │   ├── ai-lexicon-id.md         ← ID AI word/structure lexicon + density scoring
@@ -63,8 +74,27 @@ humanize-writing/
 ├── checklists/
 │   └── final-audit.md           ← mandatory gates: meaning, AI patterns, grammar, flow, AI-risk, and guardrails
 └── templates/
-    └── report.md                ← deliverable + change-log format
+    ├── report.md                ← deliverable + change-log format
+    └── voice-card.md            ← voice profile template
 ```
+
+`SKILL.md`, `README.md`, and `LICENSE` stay at the package root.
+
+## Writing-style cloning (VOICE)
+
+VOICE turns one writing sample into a persistent **voice profile** — the author's sentence rhythm,
+diction, openers, transitions, punctuation habits, and deliberate quirks. Say
+`tiru gaya saya`, `tulis dengan gaya saya`, `ganti gaya`, or `update gaya`, then provide one or more
+files (PDF, DOCX, Markdown, TXT, HTML, URL, and so on). Say `lupakan gaya saya` to reset.
+
+- **One-time intake.** The skill shows a short voice card for confirmation, then saves it. It does not ask for the sample again until you change or reset the style.
+- **CLI agents:** the skill runs `scripts/ensure-anymd.sh` on first use and converts samples with `anymd "<file>" -o "~/.config/humanize-writing/voice/samples/<name>.md"`.
+- **Desktop/web agents:** upload the sample directly; the profile is stored in the memory MCP entity `humanize-writing-voice`.
+- **Storage:** CLI profile lives at `~/.config/humanize-writing/voice/profile.md`, outside the skill directory, so `git pull` never overwrites it. Raw samples stay in `~/.config/humanize-writing/voice/samples/`.
+- **Grammar still wins.** A voice profile preserves deliberate style choices but does not preserve unintentional typos or grammar errors. Meaning preservation, anti-hallucination, and guardrails remain mandatory.
+- **Sample overrides generic anti-patterns.** If the author consistently uses a pattern flagged by the humanizer lexicon (for example, dashes or "rule-of-three" lists), the profile wins. Read-aloud flow and correctness still decide the rest.
+
+> Voice cloning is meant for the user's own writing or writing they are authorized to imitate. It must not be used to pass text off as someone else's work.
 
 ## Non-negotiable constraints
 
@@ -76,8 +106,8 @@ humanize-writing/
 
 This is a portable [Agent Skills](https://agentskills.io/) package. Keep the complete
 `humanize-writing/` directory, including `SKILL.md`, `core/`, `protocols/`, `references/`,
-`checklists/`, and `templates/`. Do not copy only `SKILL.md`: it references the supporting
-documents.
+`checklists/`, `templates/`, and `scripts/`. Do not copy only `SKILL.md`: it references the
+supporting documents, and `scripts/ensure-anymd.sh` is needed for VOICE on CLI agents.
 
 ### Compatibility and prerequisites
 
@@ -95,11 +125,29 @@ documents.
 | Windsurf | Agent Skills support varies by release | Documented workspace skill path or `.agents/skills/` | A release with custom workflow/skill support | Reload the workspace and request `humanize-writing` |
 | Other compatible agents | Depends on implementation | `.agents/skills/` or documented platform path | Agent Skills discovery and Markdown resource access | Follow the host's reload/list command |
 
-The skill has no runtime package, API key, database, or operating-system-specific dependency.
-Rewriting, citation-style guidance, guardrails, and evaluation are instruction-driven. LanguageTool,
-web access, and external evaluation frameworks are optional enhancements, not installation
-requirements. Citation normalization requires supplied references or verifiable metadata; the skill
-never invents missing bibliographic data.
+### AnyMD (required only for VOICE on CLI agents)
+
+Rewriting, citation-style guidance, guardrails, and evaluation need no runtime package, API key, or
+database. **VOICE mode on CLI agents uses [AnyMD](https://anymd.sylphx.com) to convert the user's
+sample files (PDF, DOCX, PPTX, XLSX, EPUB, HTML, images, audio, video) to clean Markdown.**
+
+- The skill installs AnyMD automatically on first VOICE use by running `scripts/ensure-anymd.sh`
+  (Homebrew, then npm, then pipx, then uv). You can also install it yourself:
+  - Homebrew: `brew install sylphxai/tap/anymd`
+  - npm: `npm install -g @sylphx/anymd`
+  - pipx: `pipx install anymd`
+  - uv: `uv tool install anymd`
+- Verify with `anymd version`. AnyMD Pro is **not** required; the free CLI handles document conversion.
+- Desktop/web agents (Gemini Apps, ChatGPT, Claude Desktop) do **not** need AnyMD: upload the sample
+  file and the host reads it directly.
+
+LanguageTool, web access, and external evaluation frameworks remain optional enhancements, not
+installation requirements. Citation normalization requires supplied references or verifiable
+metadata; the skill never invents missing bibliographic data.
+
+**VOICE prerequisite:** CLI hosts need the [AnyMD](#anymd-required-only-for-voice-on-cli-agents) CLI
+to read sample files; `scripts/ensure-anymd.sh` installs it on first use. Desktop and web hosts
+(Gemini Apps, ChatGPT, Claude Desktop) need no extra tool: upload the sample directly.
 
 **Compatibility boundary:** the host must be able to discover a folder-based `SKILL.md` and read
 its referenced Markdown files. A model or chat surface that accepts only a single prompt cannot
@@ -259,7 +307,7 @@ Download [`humanize-writing-gemini.zip`](https://github.com/bimajanuri/humanize-
 ```sh
 cd /path/to/humanize-writing
 zip -r -X humanize-writing-gemini.zip \
-  SKILL.md core protocols references checklists templates \
+  SKILL.md README.md core protocols references checklists templates scripts \
   -x "*.DS_Store" -x "__MACOSX/*" -x "*.git*" -x "*.pyc"
 ```
 
@@ -284,7 +332,7 @@ Download [`humanize-writing.zip`](https://github.com/bimajanuri/humanize-writing
 
 ```sh
 zip -r -X humanize-writing.zip humanize-writing \
-  -x "*/.git/*" -x "*/.DS_Store" -x "__MACOSX/*"
+  -x "*/.git/*" -x "*/.DS_Store" -x "__MACOSX/*" -x "*/profile.md"
 ```
 
 **Step 2: Upload to ChatGPT**
@@ -331,8 +379,8 @@ not available.
 
 ## Usage
 
-The skill routes requests to `PARA`, `HUM`, `SLOP`, `FACT`, `GRAM`, `EVAL`, or `FULL`. Request a
-mode explicitly when precision matters:
+The skill routes requests to `PARA`, `HUM`, `SLOP`, `FACT`, `GRAM`, `EVAL`, `CITE`, `VOICE`, or `FULL`.
+Request a mode explicitly when precision matters:
 
 ```text
 Use humanize-writing in HUM mode. Rewrite this English text so it sounds natural.
@@ -350,6 +398,15 @@ Preserve every author, title, date, DOI, URL, quotation, and claim. Mark missing
 metadata as UNVERIFIED instead of inventing it.
 ```
 
+```text
+Tiru gaya penulisan saya. Sampel ada di lampiran Chapter1.pdf.
+Simpan profilnya dan pakai untuk semua tulisan berikutnya.
+```
+
+```text
+Tulis ulang teks ini dengan gaya saya, lalu cek EYD dan pertahankan semua klaim.
+```
+
 For the best results, provide the target audience, purpose, preferred style preset, and a short
 writing sample. The output language follows the input language unless translation is requested.
 
@@ -358,6 +415,8 @@ writing sample. The output language follows the input language unless translatio
 - Platform support is determined by the host application's current Agent Skills implementation, not by this skill alone.
 - Manual installation is the most reliable and transparent option.
 - Keep all supporting files together and reload/restart the host after installation if it does not discover the skill immediately.
+- For VOICE, run `scripts/ensure-anymd.sh` once per machine (or `brew install sylphxai/tap/anymd`) and confirm with `anymd version`. The script is idempotent and safe to re-run.
+- The voice profile is personal data. It lives outside the skill folder (`~/.config/humanize-writing/voice/`) and is excluded from release ZIPs.
 - The skill does not treat AI-detector evasion as the objective; readability, fidelity, correctness,
   and audience fit take priority.
 

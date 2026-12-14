@@ -11,6 +11,8 @@ on:
       - 'references/**'
       - 'checklists/**'
       - 'templates/**'
+      - 'scripts/**'
+      - 'README.md'
       - '.github/workflows/release-skill-zip.yml'
   workflow_dispatch:
 
@@ -27,7 +29,7 @@ jobs:
       - name: Build clean root-level skill ZIP archives
         run: |
           zip -r -X humanize-writing-gemini.zip \
-            SKILL.md core protocols references checklists templates \
+            SKILL.md README.md core protocols references checklists templates scripts \
             -x "*.DS_Store" -x "__MACOSX/*" -x "*.git*" -x "*.pyc"
           cp humanize-writing-gemini.zip humanize-writing.zip
 
