@@ -369,7 +369,7 @@ workspaces). Before uploading:
 1. Use `humanize-writing.zip` or `humanize-writing-gemini.zip` — not the repository "Code → Download ZIP" and not the CLI ZIP.
 2. Confirm the archive root contains `SKILL.md` (not a wrapping folder). `unzip -Z1 humanize-writing.zip | head` should print `SKILL.md` first.
 3. Confirm the archive is Markdown-only: `unzip -Z1 humanize-writing.zip | grep -vE '(^|/)($|.*\.(md|txt)$)'` prints nothing.
-4. Keep the archive under 100 MB (this package is a few hundred KB).
+4. Keep the archive under 100 MB. The web-safe package is about 64 KB.
 
 On these hosts the agent has no shell, so:
 
