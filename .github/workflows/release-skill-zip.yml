@@ -11,7 +11,6 @@ on:
       - 'references/**'
       - 'checklists/**'
       - 'templates/**'
-      - 'scripts/**'
       - 'README.md'
       - '.github/workflows/release-skill-zip.yml'
   workflow_dispatch:
@@ -34,10 +33,10 @@ jobs:
           cp humanize-writing-web.zip humanize-writing-gemini.zip
           cp humanize-writing-web.zip humanize-writing.zip
 
-      - name: Build CLI ZIP (includes scripts/)
+      - name: Build CLI ZIP (full package)
         run: |
           zip -r -X humanize-writing-cli.zip \
-            SKILL.md README.md core protocols references checklists templates scripts \
+            SKILL.md README.md core protocols references checklists templates \
             -x "*.DS_Store" -x "__MACOSX/*" -x "*.git*" -x "*.pyc"
 
       - name: Validate upload packages
@@ -48,7 +47,7 @@ jobs:
             unzip -l "$z" | grep -q ' SKILL.md$' || { echo "SKILL.md missing at archive root in $z"; exit 1; }
             case "$z" in
               *-web.zip) allowed='(^|/)($|.*\.(md|txt)$)' ;;
-              *)         allowed='(^|/)($|.*\.(md|txt|sh)$)' ;;
+              *)         allowed='(^|/)($|.*\.(md|txt)$)' ;;
             esac
             bad=$(unzip -Z1 "$z" | grep -vE "$allowed" || true)
             if [ -n "$bad" ]; then echo "Disallowed entries found in $z:"; echo "$bad"; exit 1; fi
@@ -60,13 +59,12 @@ jobs:
           if unzip -Z1 humanize-writing-web.zip | grep -q '^scripts/'; then
             echo "Web-safe ZIP must not contain scripts/"; exit 1
           fi
-          unzip -Z1 humanize-writing-cli.zip | grep -q '^scripts/ensure-anymd.sh$' || { echo "CLI ZIP missing scripts/ensure-anymd.sh"; exit 1; }
 
       - name: Create or update GitHub Release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v1.5.0"
+          TAG="v1.5.1"
           ASSETS="humanize-writing-gemini.zip humanize-writing.zip humanize-writing-cli.zip"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" $ASSETS --clobber

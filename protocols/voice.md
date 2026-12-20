@@ -10,7 +10,7 @@ VOICE shapes *how* the text sounds. Meaning lock, anti-hallucination, guardrails
 
 | Environment | Where the profile lives | How it is loaded |
 |---|---|---|
-| CLI agent (has shell) | `~/.config/humanize-writing/voice/profile.md` plus raw samples in `~/.config/humanize-writing/voice/samples/` | Read the file at the start of each task |
+| CLI agent (has shell) | `~/.config/humanize-writing/voice/profile.md` plus raw `.md` samples in `~/.config/humanize-writing/voice/samples/` | Read the file at the start of each task |
 | Desktop / web (no shell) | Memory MCP entity `humanize-writing-voice` (observations = voice card lines) | `search_nodes` / `open_nodes`, then apply |
 
 The profile is **never** stored inside `~/.agent-skills/humanize-writing/`, so `git pull` cannot overwrite it.
@@ -21,12 +21,12 @@ Persistence: the profile stays active until the user changes or resets it. Do no
 
 ## 2. Intake (one-time, or on "ganti gaya" / "update gaya")
 
-1. **Get the sample.** Accept one or more files (PDF, DOCX, MD, TXT, URL, and so on). Minimum about 500 words of the user's own writing. Warn if less and ask for more, because short samples give unreliable voice cards.
-2. **Convert (CLI).** Run `anymd "<file>" -o "<samples_dir>/<name>.md"`. For multiple files, convert each one. Desktop/web: read the uploaded file directly.
+1. **Get the sample.** Require one or more `.md` files uploaded by the user. Minimum about 500 words of the user's own writing. Warn if less and ask for more, because short samples give unreliable voice cards. If the user supplies another format or pasted text, stop and ask for `.md`. Do not convert, install a converter, or invent a sample.
+2. **Read the sample.** Read the uploaded `.md` file(s) directly on every host. No conversion step, no CLI tool, no external runtime.
 3. **Exclude non-voice text.** Skip quotes, citations, reference lists, code, and pasted third-party text. Only the user's own sentences count.
 4. **Extract the voice card** using `templates/voice-card.md`. Every field needs evidence from the sample. Write `unknown` when the sample gives none; never invent traits.
 5. **Show the card to the user** in short form and ask for confirmation or corrections (one message, not a questionnaire).
-6. **Save.** CLI: write `profile.md` (back up the old one as `profile.<date>.bak.md` first). Desktop/web: update the memory entity.
+6. **Save.** CLI: copy the uploaded `.md` file(s) into `~/.config/humanize-writing/voice/samples/`, then write `profile.md` (back up the old one as `profile.<date>.bak.md` first). Desktop/web: update the memory entity.
 7. **Confirm** in one line: which style is now active and that it applies until changed.
 
 Reset: "lupakan gaya saya" or "reset voice" → delete or archive the profile, and fall back to the style presets.

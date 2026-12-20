@@ -1,6 +1,6 @@
 ---
 name: humanize-writing
-description: Rewrites, paraphrases, and humanizes Bahasa Indonesia or English text while preserving meaning and avoiding fabricated facts. Use when rewriting AI-flavored prose to sound natural, paraphrasing without altering claims, removing formulaic AI slop, checking EYD 2022 or English grammar, verifying factual grounding, formatting citations (APA 7, MLA 9, Turabian, Vancouver, Harvard, Chicago, IEEE), evaluating rewrite quality, or applying style presets (Formal, Academic, Professional, Casual, Diplomatic, Educational, Simple, Confident, Marketing).
+description: Rewrites, paraphrases, and humanizes Bahasa Indonesia or English text while preserving meaning and avoiding fabricated facts. Use when rewriting AI-flavored prose, paraphrasing, removing AI slop, checking EYD 2022 or English grammar, verifying factual grounding, formatting citations (APA 7, MLA 9, Turabian, Vancouver, Harvard, Chicago, IEEE), evaluating rewrite quality, applying style presets, or cloning voice from an uploaded .md sample (v1.5.1; no converter).
 ---
 
 # Humanize Writing
@@ -38,14 +38,15 @@ Pick the mode from the user's request before touching the text. If the request i
 | **GRAM** Grammar/EYD | "cek EYD", "check grammar", "periksa ejaan", "fix punctuation/spelling" | `protocols/grammar-id.md` or `protocols/grammar-en.md` |
 | **EVAL** Quality Evaluation | "evaluate this rewrite", "score quality", "compare versions", "uji kualitas" | `protocols/evaluation.md` + `references/evaluation-rubric.md` |
 | **CITE** Citation Style | "format citations", "use APA 7", "convert to IEEE", "normalize references" | `protocols/citations.md` + `references/citation-styles.md` |
-| **VOICE** Voice Cloning | "tiru gaya saya", "tulis dengan gaya saya", "ganti gaya", "update gaya", "lupakan gaya saya" | `protocols/voice.md` + `templates/voice-card.md`. Setup: `scripts/ensure-anymd.sh` (CLI). Layer, not standalone: combines with any other mode once a profile exists |
+| **VOICE** Voice Cloning | "tiru gaya saya", "tulis dengan gaya saya", "ganti gaya", "update gaya", "lupakan gaya saya" | `protocols/voice.md` + `templates/voice-card.md`. Requires the user to upload a `.md` voice sample. No converter or external tool. Layer, not standalone: combines with any other mode once a profile exists |
 | **FULL** Full Rewrite | default / "make this not look like AI at all" | All of the above, in pipeline order (see `core/workflow.md`) + one style preset from `references/style-presets.md`, or the active voice profile when one exists |
 
 **VOICE is a layer.** When a voice profile is active, it replaces the style preset and combines with every other mode. Paraphrase, humanizer, anti-slop, grammar, and guardrails still apply. Full rules: `protocols/voice.md`.
 
 **Voice setup (one-time, persistent):**
-- CLI agent: if `scripts/ensure-anymd.sh` exists, run it once (installs AnyMD if missing). Then convert the user's sample with `anymd "<file>" -o "~/.config/humanize-writing/voice/samples/<name>.md"`. Build the card from `templates/voice-card.md` and save it to `~/.config/humanize-writing/voice/profile.md`. If the script is not present (web-safe ZIP build), install AnyMD manually or fall back to reading the file directly.
-- Desktop / web agent (no shell, no `scripts/` folder): read the uploaded sample directly, build the card, and save it to the memory MCP entity `humanize-writing-voice`. AnyMD is not needed on these hosts.
+- **Hard requirement:** the user must upload a Markdown (`.md`) file containing at least about 500 words of their own writing. Do not accept PDF, DOCX, TXT, HTML, URLs, images, audio, video, or pasted chat text for VOICE intake. If the file is not `.md`, ask for an `.md` file before continuing. Never convert a file, install a converter, or invent a sample.
+- CLI agent: read the uploaded `.md` file directly. Build the card from `templates/voice-card.md` and save it to `~/.config/humanize-writing/voice/profile.md`. Back up an existing profile as `profile.<date>.bak.md` first.
+- Desktop / web agent (no shell): read the uploaded `.md` file directly, build the card, and save it to the memory MCP entity `humanize-writing-voice`.
 - Load the profile at the start of each writing task. Do not ask for the sample again until the user changes or resets it.
 
 **Language routing**: auto-detect the input language (ID vs EN). Mixed-language inputs are handled per-segment. For every language-specific file use the matching variant: `<lang>` = `id` or `en`. If detection is uncertain, ask one short question rather than guessing.

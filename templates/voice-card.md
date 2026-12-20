@@ -6,7 +6,7 @@ Fill every field with evidence from the sample. Use `unknown` when the sample gi
 # Voice Profile — <name or label>
 
 - Created: <YYYY-MM-DD>
-- Source samples: <file names, word count>
+- Source samples: <.md file names, word count>
 - Language(s): <id | en | mixed (ratio)>
 - Status: active | archived
 

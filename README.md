@@ -8,8 +8,9 @@ silently carrying them forward.
 > The working instructions are written in English so any Gen AI can use them. Both input languages
 > are fully supported, and the output remains in the input language unless translation is requested.
 >
-> **New in v1.5.0 — VOICE mode:** give one writing sample and the skill keeps a reusable voice
-> profile until you change or reset it. See [Writing-style cloning (VOICE)](#writing-style-cloning-voice).
+> **New in v1.5.1 — VOICE mode:** upload one Markdown (`.md`) writing sample and the skill keeps a
+> reusable voice profile until you change or reset it. No converter or external tool is used.
+> See [Writing-style cloning (VOICE)](#writing-style-cloning-voice).
 
 ## What it does
 
@@ -23,7 +24,7 @@ silently carrying them forward.
 | **Citation styles** | APA 7, MLA 9, Turabian, Vancouver, Harvard, Chicago, and IEEE; formatting only from supplied or verified sources |
 | **Quality Evaluation** | Rubric-based scoring, claim-diff checks, pairwise comparison, and reusable regression cases |
 | **Guardrails** | Explicit validators for claim preservation, modality, entities, quotations, formatting, and no-fabrication |
-| **Writing-style cloning (VOICE)** | One-time writing sample → persistent voice profile (rhythm, diction, transitions, punctuation habits). Replaces the style preset and layers on top of every other mode |
+| **Writing-style cloning (VOICE)** | One uploaded `.md` sample → persistent voice profile (rhythm, diction, transitions, punctuation habits). No converter. Replaces the style preset and layers on top of every other mode |
 | **Full Rewrite** | All of the above as a 7-stage pipeline with mandatory guardrail and final-audit checks |
 
 ## Modes
@@ -63,8 +64,6 @@ humanize-writing/
 │   ├── grammar-en.md            ← US/UK register, translationese (ID→EN)
 │   ├── citations.md             ← seven citation-style normalization workflow
 │   └── voice.md                 ← VOICE intake, extraction, application, reset
-├── scripts/
-│   └── ensure-anymd.sh          ← installs AnyMD on first VOICE use (CLI agents)
 ├── references/
 │   ├── ai-lexicon-en.md         ← EN AI word/structure lexicon + density scoring
 │   ├── ai-lexicon-id.md         ← ID AI word/structure lexicon + density scoring
@@ -84,13 +83,13 @@ humanize-writing/
 
 VOICE turns one writing sample into a persistent **voice profile** — the author's sentence rhythm,
 diction, openers, transitions, punctuation habits, and deliberate quirks. Say
-`tiru gaya saya`, `tulis dengan gaya saya`, `ganti gaya`, or `update gaya`, then provide one or more
-files (PDF, DOCX, Markdown, TXT, HTML, URL, and so on). Say `lupakan gaya saya` to reset.
+`tiru gaya saya`, `tulis dengan gaya saya`, `ganti gaya`, or `update gaya`, then upload one or more
+Markdown (`.md`) files. Other formats are not accepted. Say `lupakan gaya saya` to reset.
 
 - **One-time intake.** The skill shows a short voice card for confirmation, then saves it. It does not ask for the sample again until you change or reset the style.
-- **CLI agents:** the skill runs `scripts/ensure-anymd.sh` on first use and converts samples with `anymd "<file>" -o "~/.config/humanize-writing/voice/samples/<name>.md"`.
-- **Desktop/web agents:** upload the sample directly; the profile is stored in the memory MCP entity `humanize-writing-voice`.
-- **Storage:** CLI profile lives at `~/.config/humanize-writing/voice/profile.md`, outside the skill directory, so `git pull` never overwrites it. Raw samples stay in `~/.config/humanize-writing/voice/samples/`.
+- **All agents:** the `.md` sample is read directly. No converter is installed or run.
+- **Desktop/web agents:** the profile is stored in the memory MCP entity `humanize-writing-voice`.
+- **Storage:** CLI profile lives at `~/.config/humanize-writing/voice/profile.md`, outside the skill directory, so `git pull` never overwrites it. Raw `.md` samples stay in `~/.config/humanize-writing/voice/samples/`.
 - **Grammar still wins.** A voice profile preserves deliberate style choices but does not preserve unintentional typos or grammar errors. Meaning preservation, anti-hallucination, and guardrails remain mandatory.
 - **Sample overrides generic anti-patterns.** If the author consistently uses a pattern flagged by the humanizer lexicon (for example, dashes or "rule-of-three" lists), the profile wins. Read-aloud flow and correctness still decide the rest.
 
@@ -106,8 +105,8 @@ files (PDF, DOCX, Markdown, TXT, HTML, URL, and so on). Say `lupakan gaya saya` 
 
 This is a portable [Agent Skills](https://agentskills.io/) package. Keep the complete
 `humanize-writing/` directory, including `SKILL.md`, `core/`, `protocols/`, `references/`,
-`checklists/`, `templates/`, and `scripts/`. Do not copy only `SKILL.md`: it references the
-supporting documents, and `scripts/ensure-anymd.sh` is needed for VOICE on CLI agents.
+`checklists/`, and `templates/`. Do not copy only `SKILL.md`: it references the
+supporting documents. VOICE requires the user to upload an `.md` sample on every host.
 
 ### Compatibility and prerequisites
 
@@ -125,29 +124,21 @@ supporting documents, and `scripts/ensure-anymd.sh` is needed for VOICE on CLI a
 | Windsurf | Agent Skills support varies by release | Documented workspace skill path or `.agents/skills/` | A release with custom workflow/skill support | Reload the workspace and request `humanize-writing` |
 | Other compatible agents | Depends on implementation | `.agents/skills/` or documented platform path | Agent Skills discovery and Markdown resource access | Follow the host's reload/list command |
 
-### AnyMD (required only for VOICE on CLI agents)
+### VOICE prerequisite: Markdown sample only
 
 Rewriting, citation-style guidance, guardrails, and evaluation need no runtime package, API key, or
-database. **VOICE mode on CLI agents uses [AnyMD](https://anymd.sylphx.com) to convert the user's
-sample files (PDF, DOCX, PPTX, XLSX, EPUB, HTML, images, audio, video) to clean Markdown.**
+database. **VOICE mode requires the user to upload a Markdown (`.md`) writing sample.** No converter,
+CLI tool, or external runtime is installed or used.
 
-- The skill installs AnyMD automatically on first VOICE use by running `scripts/ensure-anymd.sh`
-  (Homebrew, then npm, then pipx, then uv). You can also install it yourself:
-  - Homebrew: `brew install sylphxai/tap/anymd`
-  - npm: `npm install -g @sylphx/anymd`
-  - pipx: `pipx install anymd`
-  - uv: `uv tool install anymd`
-- Verify with `anymd version`. AnyMD Pro is **not** required; the free CLI handles document conversion.
-- Desktop/web agents (Gemini Apps, ChatGPT, Claude Desktop) do **not** need AnyMD: upload the sample
-  file and the host reads it directly.
+- Accepted input: `.md` files uploaded by the user. Minimum about 500 words of the user's own writing.
+- Not accepted: PDF, DOCX, PPTX, XLSX, EPUB, HTML, URLs, images, audio, video, or pasted chat text.
+- If the user supplies a non-MD file, ask for an `.md` file. Do not convert it, install a converter,
+  or invent a sample.
+- The same rule applies on every host: CLI, desktop, and web.
 
 LanguageTool, web access, and external evaluation frameworks remain optional enhancements, not
 installation requirements. Citation normalization requires supplied references or verifiable
 metadata; the skill never invents missing bibliographic data.
-
-**VOICE prerequisite:** CLI hosts need the [AnyMD](#anymd-required-only-for-voice-on-cli-agents) CLI
-to read sample files; `scripts/ensure-anymd.sh` installs it on first use. Desktop and web hosts
-(Gemini Apps, ChatGPT, Claude Desktop) need no extra tool: upload the sample directly.
 
 **Compatibility boundary:** the host must be able to discover a folder-based `SKILL.md` and read
 its referenced Markdown files. A model or chat surface that accepts only a single prompt cannot
@@ -293,20 +284,19 @@ Gemini Apps (`gemini.google.com`, the Gemini Mac app, and the mobile app) suppor
 > **Direct Download (Ready-to-Upload `.zip`):**
 > - [**Download `humanize-writing-gemini.zip` (Latest Release)**](https://github.com/bimajanuri/humanize-writing/releases/latest/download/humanize-writing-gemini.zip) — Markdown-only, web-safe
 > - [**Download `humanize-writing.zip` (Latest Release)**](https://github.com/bimajanuri/humanize-writing/releases/latest/download/humanize-writing.zip) — same web-safe package for ChatGPT
-> - [**Download `humanize-writing-cli.zip` (Latest Release)**](https://github.com/bimajanuri/humanize-writing/releases/latest/download/humanize-writing-cli.zip) — full package with `scripts/` for CLI/desktop agents
+> - [**Download `humanize-writing-cli.zip` (Latest Release)**](https://github.com/bimajanuri/humanize-writing/releases/latest/download/humanize-writing-cli.zip) — full package for CLI/desktop agents
 > - ⚠️ **Do NOT use GitHub's green `Code → Download ZIP` button** (or `Source code (zip)` under Releases). GitHub wraps repository downloads inside a `humanize-writing-main/` subfolder, which causes Gemini Apps and ChatGPT upload validation to fail because `SKILL.md` is not at the archive root. Always use the pre-built release `.zip` above or the packaging command below.
 
-**Web-safe vs. full package.** Web hosts reject non-text entries such as shell scripts. The web-safe ZIP
-(`humanize-writing-gemini.zip`, `humanize-writing.zip`) contains **only `.md` files** plus the
-`SKILL.md` at the archive root, and does **not** need AnyMD because you upload the sample directly.
-The CLI ZIP (`humanize-writing-cli.zip`) also ships `scripts/ensure-anymd.sh` for sample conversion.
+**Web-safe vs. full package.** Web hosts reject non-text entries such as shell scripts. This skill
+ships no scripts, so both ZIPs contain Markdown-only skill files with `SKILL.md` at the archive root.
+VOICE requires the user to upload an `.md` sample on every host; no external tool is needed.
 
 Per Google's upload requirements ([Create & manage skills for Gemini Apps](https://support.google.com/gemini/answer/17094296)):
 - `SKILL.md` must be located in the **root (main) folder** of the uploaded folder or `.zip` archive.
 - The skill `name` inside `SKILL.md` must be lowercase with hyphens (`humanize-writing`).
 - Only supported plain-text files (`.md`, `.txt`, etc.) are included; total size must not exceed 100 MB.
 - Hidden binary/OS metadata files (such as `.DS_Store`, `.git/`, `.pyc`, or `__MACOSX`) must be excluded so the upload validation does not fail.
-- The description must stay within the skill metadata limit; this package's `description` is 546 characters.
+- The description must stay within the skill metadata limit; this package's `description` is 465 characters.
 
 **Step 1: Download or build a clean `.zip` archive (with `SKILL.md` at the root)**
 
@@ -340,9 +330,9 @@ ChatGPT Skills can be installed by uploading a `.zip` package on accounts and wo
 
 **Step 1: Download or create a clean `.zip` package**
 
-Download [`humanize-writing.zip`](https://github.com/bimajanuri/humanize-writing/releases/latest/download/humanize-writing.zip) directly from [GitHub Releases](https://github.com/bimajanuri/humanize-writing/releases/latest). This is the **web-safe** package: Markdown only, `SKILL.md` at the root, no `scripts/`.
+Download [`humanize-writing.zip`](https://github.com/bimajanuri/humanize-writing/releases/latest/download/humanize-writing.zip) directly from [GitHub Releases](https://github.com/bimajanuri/humanize-writing/releases/latest). This is the **web-safe** package: Markdown only, `SKILL.md` at the root, no runtime files.
 
-To build it locally, run the same command as in the Gemini section from inside the checkout (it excludes `scripts/` and hidden files), then rename the output to `humanize-writing.zip`.
+To build it locally, run the same command as in the Gemini section from inside the checkout (it excludes hidden files), then rename the output to `humanize-writing.zip`.
 
 **Step 2: Upload to ChatGPT**
 
@@ -373,7 +363,7 @@ workspaces). Before uploading:
 
 On these hosts the agent has no shell, so:
 
-- **AnyMD is not used.** The user uploads the writing sample in chat and the host reads it.
+- **No external tool is used.** The user uploads a `.md` writing sample and the host reads it.
 - **The voice profile** is saved in the host's memory or the conversation itself. If the host has no
   persistent memory, keep the generated voice card in the chat and paste it into new sessions until
   the host offers durable storage.
@@ -447,7 +437,7 @@ writing sample. The output language follows the input language unless translatio
 - Platform support is determined by the host application's current Agent Skills implementation, not by this skill alone.
 - Manual installation is the most reliable and transparent option.
 - Keep all supporting files together and reload/restart the host after installation if it does not discover the skill immediately.
-- For VOICE, run `scripts/ensure-anymd.sh` once per machine (or `brew install sylphxai/tap/anymd`) and confirm with `anymd version`. The script is idempotent and safe to re-run.
+- For VOICE, upload a `.md` writing sample of at least about 500 words. No installation or converter is needed.
 - The voice profile is personal data. It lives outside the skill folder (`~/.config/humanize-writing/voice/`) and is excluded from release ZIPs.
 - The skill does not treat AI-detector evasion as the objective; readability, fidelity, correctness,
   and audience fit take priority.
